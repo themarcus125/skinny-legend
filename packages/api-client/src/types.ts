@@ -122,6 +122,8 @@ export interface EntryFilters {
   status?: EntryStatus;
   from?: string;
   to?: string;
+  /** The id of the last entry already read; the answer is the page after it. */
+  cursor?: string;
 }
 
 export interface Challenge {
