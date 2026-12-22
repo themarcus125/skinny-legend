@@ -132,7 +132,7 @@
   },
   "entries": {
     "title": "Mục ghi",
-    "limitNote": "Bảng hiển thị 200 mục mới nhất cho mỗi bộ lọc. Tệp CSV xuất ra có đủ tất cả các mục.",
+    "limitNote": "Bảng hiển thị 200 mục mới nhất. Tệp CSV có đủ mọi mục khớp bộ lọc.",
     "count": "{count} mục",
     "empty": "Không có mục ghi nào khớp bộ lọc.",
     "from": "Từ ngày",
