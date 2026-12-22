@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatLocalDate, formatPercent, fromChallengeInput, toChallengeInput } from './format';
+import { formatDateTime, formatLocalDate, formatPercent, formatTime, fromChallengeInput, toChallengeInput } from './format';
 
 describe('formatLocalDate', () => {
   it('reorders a challenge-local date without any timezone maths', () => {
@@ -16,6 +16,13 @@ describe('formatDateTime', () => {
     const formatted = formatDateTime('2026-09-08T23:30:00.000Z');
     expect(formatted).toContain('09/09/2026');
     expect(formatted).toContain('06:30');
+  });
+});
+
+describe('formatTime', () => {
+  it('renders HH:mm in Asia/Ho_Chi_Minh, with midnight as 00', () => {
+    expect(formatTime('2026-09-08T23:30:00.000Z')).toBe('06:30');
+    expect(formatTime('2026-09-28T17:30:00.000Z')).toBe('00:30');
   });
 });
 

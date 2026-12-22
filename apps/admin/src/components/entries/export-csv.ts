@@ -1,6 +1,6 @@
 import type { AdminApi } from '@/lib/api';
 import type { AdminEntry, EntryFilters } from '@/lib/api/types';
-import { toChallengeInput } from '@/lib/format';
+import { formatTime } from '@/lib/format';
 import { CATEGORY_LABELS, ENTRY_STATUS_LABELS, type Translate } from '@/lib/labels';
 import { verdictSummary } from './filters';
 
@@ -43,7 +43,7 @@ function csvCell(value: string): string {
 export function entriesToCsv(entries: AdminEntry[], t: Translate): string {
   const rows = entries.map((entry) => [
     entry.localDate,
-    toChallengeInput(entry.takenAt).slice(-5),
+    formatTime(entry.takenAt),
     entry.user.displayName,
     entry.categories.map((category) => t(CATEGORY_LABELS[category])).join(', '),
     t(ENTRY_STATUS_LABELS[entry.status]),

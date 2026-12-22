@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import type { AdminEntry, AdminEntryInput, AdminEntryResult, EntryFilters, EntryPatch } from '@/lib/api/types';
 import { useAdminApi } from '@/lib/auth/auth-context';
-import { toChallengeInput } from '@/lib/format';
+import { todayLocalDate } from '@/lib/challenge-progress';
 
 export default function EntriesPage() {
   const t = useTranslations('entries');
@@ -82,8 +82,7 @@ export default function EntriesPage() {
   const exportEntries = useMutation({
     mutationFn: async (chosen: EntryFilters) => {
       const matching = await fetchAllEntries(api, chosen);
-      const today = toChallengeInput(new Date().toISOString()).slice(0, 10);
-      downloadCsv(`entries-${today}.csv`, entriesToCsv(matching, tRoot));
+      downloadCsv(`entries-${todayLocalDate()}.csv`, entriesToCsv(matching, tRoot));
     },
     onError: (error: Error) => toast.error(tRoot(describeError(error))),
   });

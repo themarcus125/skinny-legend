@@ -11,6 +11,8 @@ const DATE_TIME = new Intl.DateTimeFormat('vi-VN', {
   hour12: false,
 });
 
+const TIME = new Intl.DateTimeFormat('en-GB', { timeZone: CHALLENGE_TZ, timeStyle: 'short' });
+
 const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** 'YYYY-MM-DD' -> 'DD/MM/YYYY'. localDate is already challenge-local; never shift it. */
@@ -24,6 +26,11 @@ export function formatLocalDate(localDate: string): string {
 /** ISO instant -> date + time in the challenge timezone. */
 export function formatDateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
+}
+
+/** ISO instant -> 'HH:mm' in the challenge timezone. */
+export function formatTime(iso: string): string {
+  return TIME.format(new Date(iso));
 }
 
 /** 0-1 confidence -> '82%', null -> '—'. */
