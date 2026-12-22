@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DownloadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { CountPill, PageHeader } from '@/components/page-header';
@@ -10,12 +11,14 @@ import { EntriesFilters } from '@/components/entries/entries-filters';
 import { EntriesTable } from '@/components/entries/entries-table';
 import { AddEntryDialog } from '@/components/entries/add-entry-dialog';
 import { OverrideDialog } from '@/components/entries/override-dialog';
+import { downloadCsv, entriesToCsv, fetchAllEntries } from '@/components/entries/export-csv';
 import { EMPTY_FILTER_FORM, toEntryFilters, type FilterForm } from '@/components/entries/filters';
 import { earnedLabel, saveNewEntry } from '@/components/entries/save-entry';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
-import type { AdminEntry, AdminEntryInput, AdminEntryResult, EntryPatch } from '@/lib/api/types';
+import type { AdminEntry, AdminEntryInput, AdminEntryResult, EntryFilters, EntryPatch } from '@/lib/api/types';
 import { useAdminApi } from '@/lib/auth/auth-context';
+import { todayLocalDate } from '@/lib/challenge-progress';
 
 export default function EntriesPage() {
   const t = useTranslations('entries');
@@ -76,6 +79,14 @@ export default function EntriesPage() {
     onError: (error: Error) => toast.error(tRoot(describeError(error))),
   });
 
+  const exportEntries = useMutation({
+    mutationFn: async (chosen: EntryFilters) => {
+      const matching = await fetchAllEntries(api, chosen);
+      downloadCsv(`entries-${todayLocalDate()}.csv`, entriesToCsv(matching, tRoot));
+    },
+    onError: (error: Error) => toast.error(tRoot(describeError(error))),
+  });
+
   const entries = entriesQuery.data ?? [];
   const isMutating = patchEntry.isPending || rejectEntry.isPending || addEntry.isPending;
 
@@ -87,6 +98,15 @@ export default function EntriesPage() {
         action={
           <>
             {entriesQuery.data ? <CountPill>{t('count', { count: entries.length })}</CountPill> : null}
+            <Button
+              data-testid="entry-export"
+              variant="outline"
+              disabled={exportEntries.isPending || entriesQuery.isError || entries.length === 0}
+              onClick={() => exportEntries.mutate(filters)}
+            >
+              <DownloadIcon aria-hidden className="size-4" />
+              {exportEntries.isPending ? t('exporting') : t('export')}
+            </Button>
             <Button data-testid="entry-add" onClick={() => setAdding(true)}>
               {t('add')}
             </Button>

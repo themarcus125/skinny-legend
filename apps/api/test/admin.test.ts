@@ -5,7 +5,7 @@ import { db } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { storage } from '../src/services/storage.js';
 import { pushSender, type FakeSender } from '../src/services/push.js';
-import { resetDb, asUser } from './helpers.js';
+import { resetDb, asUser, challengeId } from './helpers.js';
 import type { Verdict } from '../src/services/vision.js';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -115,6 +115,61 @@ describe('admin entries', () => {
     expect((await (await app.request(`/admin/entries?user=${u.user.id}&status=confirmed`, { headers: admin.headers })).json()).entries).toHaveLength(0);
     expect(list.entries).toHaveLength(1);
     expect(list.entries[0].verdict).toMatchObject({ confidence: 1 });
+  });
+
+  type Listed = { id: string; categories: string[]; verdict: { reason: string } | null };
+  const list = async (headers: Record<string, string>, query = ''): Promise<Listed[]> =>
+    (await (await app.request(`/admin/entries${query}`, { headers })).json()).entries;
+  const entryRow = async (userId: string) => ({
+    userId, challengeId: await challengeId(), takenAt: new Date('2026-09-09T01:00:00Z'), localDate: '2026-09-09', status: 'confirmed' as const,
+  });
+
+  it('pages through entries that share one created_at without missing or repeating any', async () => {
+    const admin = await asUser('adm', { admin: true });
+    const row = await entryRow(admin.user.id);
+    // One statement, so now() gives all 401 the same created_at and only the id can order them.
+    const inserted = await db.insert(schema.entries).values(Array.from({ length: 401 }, () => row)).returning({ id: schema.entries.id });
+    await db.insert(schema.entries).values({ ...row, status: 'pending' });
+
+    const sizes: number[] = [];
+    const seen: string[] = [];
+    for (let page = 0; page < 4; page += 1) {
+      const entries = await list(admin.headers, `?status=confirmed${seen.length ? `&cursor=${seen.at(-1)}` : ''}`);
+      sizes.push(entries.length);
+      seen.push(...entries.map((e) => e.id));
+    }
+    expect(sizes).toEqual([200, 200, 1, 0]);
+    expect([...seen].sort()).toEqual(inserted.map((e) => e.id).sort());
+  });
+
+  it('lists newest first, each entry with its own categories and its newest verdict', async () => {
+    const admin = await asUser('adm', { admin: true });
+    const row = await entryRow(admin.user.id);
+    const [older, newer] = await db.insert(schema.entries).values([
+      { ...row, createdAt: new Date('2026-09-09T02:00:00Z') },
+      { ...row, createdAt: new Date('2026-09-09T03:00:00Z') },
+    ]).returning({ id: schema.entries.id });
+    await db.insert(schema.entryCategories).values([
+      { entryId: older!.id, category: 'meal', source: 'ai' },
+      { entryId: newer!.id, category: 'exercise', source: 'ai' },
+    ]);
+    const oneVerdict = { entryId: older!.id, model: 'fake', categoriesJson: ['meal'] };
+    await db.insert(schema.aiVerdicts).values([
+      { ...oneVerdict, reason: 'first', createdAt: new Date('2026-09-09T02:00:00Z') },
+      { ...oneVerdict, reason: 'second', createdAt: new Date('2026-09-09T02:01:00Z') },
+    ]);
+
+    expect(await list(admin.headers)).toEqual([
+      expect.objectContaining({ id: newer!.id, categories: ['exercise'], verdict: null }),
+      expect.objectContaining({ id: older!.id, categories: ['meal'], verdict: { categories: ['meal'], healthy: null, confidence: null, reason: 'second', model: 'fake', failed: false } }),
+    ]);
+  });
+
+  it('rejects a cursor that is not a uuid with 400', async () => {
+    const admin = await asUser('adm', { admin: true });
+    const res = await app.request('/admin/entries?cursor=2026-09-09T01:00:00Z', { headers: admin.headers });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('invalid_body');
   });
 });
 

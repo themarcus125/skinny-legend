@@ -672,6 +672,8 @@ export class MockApiClient implements ApiClient {
 
   async listEntries(filters: EntryFilters): Promise<AdminEntry[]> {
     await this.delay();
+    // The first page has no cap here, so nothing ever follows it.
+    if (filters.cursor) return [];
     return this.state.entries
       .filter(
         (entry) =>

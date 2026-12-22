@@ -190,6 +190,14 @@ describe('mock client', () => {
   });
 });
 
+describe('admin entries paging', () => {
+  it('has nothing after its first page, which is never capped', async () => {
+    const api = createMockApiClient({ seed: makeAdminSeed(), latencyMs: 0 });
+    const entries = await api.listEntries({});
+    expect(await api.listEntries({ cursor: entries.at(-1)!.id })).toEqual([]);
+  });
+});
+
 describe('admin entry writes', () => {
   it('adds a confirmed, photo-less entry for a member that reaches their history and the feed', async () => {
     const api = fixed();
