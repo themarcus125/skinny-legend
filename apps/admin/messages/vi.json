@@ -132,13 +132,14 @@
   },
   "entries": {
     "title": "Mục ghi",
-    "limitNote": "API trả tối đa 200 mục mới nhất cho mỗi bộ lọc.",
+    "limitNote": "Bảng hiển thị 200 mục mới nhất cho mỗi bộ lọc. Tệp CSV xuất ra có đủ tất cả các mục.",
     "count": "{count} mục",
     "empty": "Không có mục ghi nào khớp bộ lọc.",
     "from": "Từ ngày",
     "to": "Đến ngày",
     "clearFilters": "Xoá bộ lọc",
     "aiVerdict": "Nhận định AI",
+    "aiReason": "Lý do của AI",
     "aiFailed": "AI lỗi",
     "noThumb": "Không có ảnh thu nhỏ",
     "noCategory": "không có hạng mục",
@@ -169,7 +170,9 @@
     "photoOptional": "Ảnh (không bắt buộc)",
     "added": "Đã thêm mục ghi",
     "earned": "+{points} điểm",
-    "earnedCapped": "+{points} điểm · đã đủ giới hạn"
+    "earnedCapped": "+{points} điểm · đã đủ giới hạn",
+    "export": "Xuất CSV",
+    "exporting": "Đang xuất…"
   },
   "rules": {
     "title": "Luật chơi",

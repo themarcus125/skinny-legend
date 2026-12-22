@@ -132,13 +132,14 @@
   },
   "entries": {
     "title": "Entries",
-    "limitNote": "The API returns at most the 200 newest entries per filter.",
+    "limitNote": "The table shows the 200 newest entries for each filter. The CSV export has all of them.",
     "count": "{count, plural, one {# entry} other {# entries}}",
     "empty": "No entries match these filters.",
     "from": "From",
     "to": "To",
     "clearFilters": "Clear filters",
     "aiVerdict": "AI verdict",
+    "aiReason": "AI reason",
     "aiFailed": "AI failed",
     "noThumb": "No thumbnail",
     "noCategory": "no category",
@@ -169,7 +170,9 @@
     "photoOptional": "Photo (optional)",
     "added": "Entry added",
     "earned": "+{points} pts",
-    "earnedCapped": "+{points} pts · limit reached"
+    "earnedCapped": "+{points} pts · limit reached",
+    "export": "Export CSV",
+    "exporting": "Exporting…"
   },
   "rules": {
     "title": "Rules",
