@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import { schema, toLocalDate, CATEGORIES, ENTRY_TITLE_MAX, ENTRY_NOTE_MAX, TEST_NOTIFICATION, type Category } from '@skinny/shared';
 import { db } from '../db.js';
 import { ApiError } from '../errors.js';
@@ -42,6 +42,8 @@ const entryFilters = z.object({
   status: z.enum(['pending', 'confirmed', 'rejected']).optional(),
   from: z.string().date().optional(),
   to: z.string().date().optional(),
+  /** The id of the last entry on the previous page. */
+  cursor: z.string().uuid().optional(),
 });
 adminRoutes.get('/entries', validate('query', entryFilters), async (c) => {
   const q = c.req.valid('query');
@@ -50,18 +52,31 @@ adminRoutes.get('/entries', validate('query', entryFilters), async (c) => {
   if (q.status) conds.push(eq(schema.entries.status, q.status));
   if (q.from) conds.push(gte(schema.entries.localDate, q.from));
   if (q.to) conds.push(lte(schema.entries.localDate, q.to));
+  // Compared inside Postgres: a JS Date drops the microseconds of created_at and would skip rows.
+  if (q.cursor) conds.push(sql`(${schema.entries.createdAt}, ${schema.entries.id}) < (select c.created_at, c.id from ${schema.entries} c where c.id = ${q.cursor})`);
   const rows = await db.select({ entry: schema.entries, user: schema.users })
     .from(schema.entries).innerJoin(schema.users, eq(schema.users.id, schema.entries.userId))
-    .where(conds.length ? and(...conds) : undefined).orderBy(desc(schema.entries.createdAt)).limit(200);
+    .where(conds.length ? and(...conds) : undefined).orderBy(desc(schema.entries.createdAt), desc(schema.entries.id)).limit(200);
+
+  const ids = rows.map(({ entry }) => entry.id);
+  const categoryRows = await db.select().from(schema.entryCategories).where(inArray(schema.entryCategories.entryId, ids));
+  const categoriesByEntry = new Map<string, Category[]>();
+  for (const { entryId, category } of categoryRows) categoriesByEntry.set(entryId, [...(categoriesByEntry.get(entryId) ?? []), category]);
+
+  const v = schema.aiVerdicts;
+  const verdictRows = await db
+    .select({ entryId: v.entryId, categories: v.categoriesJson, healthy: v.healthy, confidence: v.confidence, reason: v.reason, model: v.model, failed: v.failed })
+    .from(v).where(inArray(v.entryId, ids)).orderBy(desc(v.createdAt));
+  const verdictByEntry = new Map<string, Omit<(typeof verdictRows)[number], 'entryId'>>();
+  for (const { entryId, ...verdict } of verdictRows) if (!verdictByEntry.has(entryId)) verdictByEntry.set(entryId, verdict);
+
   const entries = [];
   for (const { entry, user } of rows) {
-    const cats = (await db.select().from(schema.entryCategories).where(eq(schema.entryCategories.entryId, entry.id))).map((r) => r.category as Category);
-    const [verdict] = await db.select().from(schema.aiVerdicts).where(eq(schema.aiVerdicts.entryId, entry.id)).orderBy(desc(schema.aiVerdicts.createdAt)).limit(1);
     entries.push({
-      ...(await toEntryDto(entry, cats)),
+      ...(await toEntryDto(entry, categoriesByEntry.get(entry.id) ?? [])),
       user: { id: user.id, displayName: user.displayName },
       lat: entry.lat, lng: entry.lng,
-      verdict: verdict ? { categories: verdict.categoriesJson, healthy: verdict.healthy, confidence: verdict.confidence, reason: verdict.reason, model: verdict.model, failed: verdict.failed } : null,
+      verdict: verdictByEntry.get(entry.id) ?? null,
     });
   }
   return c.json({ entries });

@@ -29,5 +29,8 @@ export const categorySchema = z.enum(CATEGORIES);
 export const placeSourceSchema = z.enum(PLACE_SOURCES);
 export const localeSchema = z.enum(USER_LOCALES);
 export const platformSchema = z.enum(DEVICE_PLATFORMS);
-/** Every cursor on this API is the previous page's last `takenAt`/`createdAt`, ISO with offset. */
+/**
+ * A cursor is the previous page's last `takenAt`/`createdAt`, ISO with offset. The exception is
+ * `GET /admin/entries`, whose cursor is the last entry's id.
+ */
 export const cursorSchema = z.string().datetime({ offset: true });
