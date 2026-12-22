@@ -132,7 +132,7 @@
   },
   "entries": {
     "title": "Entries",
-    "limitNote": "The table shows the 200 newest. The CSV has every entry that matches.",
+    "limitNote": "The table shows the 200 newest matches. The CSV has all of them.",
     "count": "{count, plural, one {# entry} other {# entries}}",
     "empty": "No entries match these filters.",
     "from": "From",
